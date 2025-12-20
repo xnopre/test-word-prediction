@@ -68,9 +68,42 @@ class WordPredictor:
         results = []
         for output in outputs:
             text = self.tokenizer.decode(output, skip_special_tokens=True)
+            text = self._ensure_sentence_end(text)
             results.append(text)
 
         return results
+
+    def _ensure_sentence_end(self, text):
+        """
+        Tronque le texte pour s'assurer qu'il se termine par une fin de phrase complète
+
+        Args:
+            text: texte à traiter
+
+        Returns:
+            Texte tronqué se terminant par une fin de phrase (. ! ?)
+        """
+        # Caractères de fin de phrase
+        sentence_endings = ['.', '!', '?']
+
+        # Si le texte se termine déjà par une fin de phrase, on le retourne tel quel
+        if text and text[-1] in sentence_endings:
+            return text
+
+        # Chercher la dernière fin de phrase dans le texte
+        last_pos = -1
+        for ending in sentence_endings:
+            pos = text.rfind(ending)
+            if pos > last_pos:
+                last_pos = pos
+
+        # Si on a trouvé une fin de phrase, tronquer après celle-ci
+        if last_pos != -1:
+            return text[:last_pos + 1]
+
+        # Si aucune fin de phrase n'est trouvée, retourner le texte tel quel
+        # (cela peut arriver si la génération est très courte)
+        return text
 
 
 def main():
