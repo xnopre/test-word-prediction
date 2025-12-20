@@ -1,2 +1,4 @@
 transformers
 torch
+python-dotenv
+numpy<2

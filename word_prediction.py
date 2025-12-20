@@ -1,25 +1,38 @@
 #!/usr/bin/env python3
 """
-Programme de prédiction de mots utilisant GPT-2
+Programme de prédiction de mots utilisant des modèles de langage
 """
 
 import argparse
-from transformers import GPT2LMHeadModel, GPT2Tokenizer
+import os
+from dotenv import load_dotenv
+from transformers import AutoTokenizer, AutoModelForCausalLM
 import torch
+
+# Charger les variables d'environnement
+load_dotenv()
 
 
 class WordPredictor:
     def __init__(self, model_name="gpt2"):
         """
-        Initialise le prédicteur avec un modèle GPT-2
+        Initialise le prédicteur avec un modèle de langage
 
         Args:
-            model_name: nom du modèle ('gpt2', 'gpt2-medium', 'gpt2-large')
+            model_name: nom du modèle (gpt2, asi/gpt-fr-cased-small, etc.)
         """
         print(f"Chargement du modèle {model_name}...")
-        self.tokenizer = GPT2Tokenizer.from_pretrained(model_name)
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+        # Configurer le pad_token si nécessaire
+        if self.tokenizer.pad_token is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+
         print("Tokenizer chargé avec succès...")
-        self.model = GPT2LMHeadModel.from_pretrained(model_name)
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model_name,
+            use_safetensors=True
+        )
         self.model.eval()
         print("Modèle chargé avec succès!\n")
 
@@ -61,26 +74,41 @@ class WordPredictor:
 
 
 def main():
+    # Récupérer le modèle par défaut depuis .env ou utiliser gpt2
+    default_model = os.getenv("MODEL_NAME", "gpt2")
+
     parser = argparse.ArgumentParser(
-        description="Prédiction de mots avec GPT-2",
+        description="Prédiction de mots avec des modèles de langage",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Exemples d'utilisation:
   python word_prediction.py "Il était une fois"
   python word_prediction.py "La science est" --num 3
   python word_prediction.py "Le chat" --temperature 0.7 --max-length 30
+  python word_prediction.py "Bonjour" --model asi/gpt-fr-cased-base
         """
     )
 
     parser.add_argument("prompt", type=str, help="Texte de départ pour la prédiction")
     parser.add_argument("--num", type=int, default=1, help="Nombre de prédictions à générer (défaut: 1)")
     parser.add_argument("--max-length", type=int, default=50, help="Longueur maximale en tokens (défaut: 50)")
-    parser.add_argument("--temperature", type=float, default=1.0, help="Température pour la génération (0.1-2.0, défaut: 1.0)")
-    parser.add_argument("--top-k", type=int, default=50, help="Top-K sampling (défaut: 50)")
-    parser.add_argument("--top-p", type=float, default=0.95, help="Top-P sampling (défaut: 0.95)")
-    parser.add_argument("--model", type=str, default="gpt2",
-                       choices=["gpt2", "gpt2-medium", "gpt2-large", "distilgpt2"],
-                       help="Modèle à utiliser (défaut: gpt2)")
+    parser.add_argument("--temperature", type=float, default=0.7, help="Température pour la génération (0.1-2.0, défaut: 0.7)")
+    parser.add_argument("--top-k", type=int, default=30, help="Top-K sampling (défaut: 30)")
+    parser.add_argument("--top-p", type=float, default=0.9, help="Top-P sampling (défaut: 0.9)")
+    parser.add_argument("--model", type=str, default=default_model,
+                       choices=[
+                           # Modèles français
+                           "asi/gpt-fr-cased-small",
+                           "asi/gpt-fr-cased-base",
+                           "bigscience/bloom-560m",
+                           "bigscience/bloom-1b1",
+                           # Modèles anglais
+                           "gpt2",
+                           "gpt2-medium",
+                           "gpt2-large",
+                           "distilgpt2"
+                       ],
+                       help=f"Modèle à utiliser (défaut: {default_model}, configurable via .env)")
 
     args = parser.parse_args()
 
