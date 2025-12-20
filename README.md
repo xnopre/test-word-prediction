@@ -126,7 +126,6 @@ python word_prediction.py "La vie est" --model asi/gpt-fr-cased-base --num 3
 - Mode interactif pour continuer la génération
 - Comparaison de plusieurs modèles côte à côte
 - Support de modèles encore plus grands (Mistral, Llama, etc.)
-- Ajout de contraintes de génération (longueur fixe, fin de phrase, etc.)
 
 ## Licence
 

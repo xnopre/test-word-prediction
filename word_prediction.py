@@ -36,7 +36,7 @@ class WordPredictor:
         self.model.eval()
         print("Modèle chargé avec succès!\n")
 
-    def predict(self, prompt, max_length=50, temperature=1.0, num_return_sequences=1, top_k=50, top_p=0.95):
+    def predict(self, prompt, max_length=50, temperature=1.0, num_return_sequences=1, top_k=50, top_p=0.95, repetition_penalty=1.2):
         """
         Génère des prédictions de texte
 
@@ -47,6 +47,7 @@ class WordPredictor:
             num_return_sequences: nombre de prédictions différentes
             top_k: nombre de tokens les plus probables à considérer
             top_p: sampling nucleus (entre 0 et 1)
+            repetition_penalty: pénalité pour les répétitions (1.0 = pas de pénalité, 1.2 recommandé)
 
         Returns:
             Liste de textes générés
@@ -61,6 +62,7 @@ class WordPredictor:
                 num_return_sequences=num_return_sequences,
                 top_k=top_k,
                 top_p=top_p,
+                repetition_penalty=repetition_penalty,
                 do_sample=True,
                 pad_token_id=self.tokenizer.eos_token_id
             )
@@ -128,6 +130,7 @@ Exemples d'utilisation:
     parser.add_argument("--temperature", type=float, default=0.7, help="Température pour la génération (0.1-2.0, défaut: 0.7)")
     parser.add_argument("--top-k", type=int, default=30, help="Top-K sampling (défaut: 30)")
     parser.add_argument("--top-p", type=float, default=0.9, help="Top-P sampling (défaut: 0.9)")
+    parser.add_argument("--repetition-penalty", type=float, default=1.2, help="Pénalité de répétition (1.0 = aucune, 1.2 recommandé, défaut: 1.2)")
     parser.add_argument("--model", type=str, default=default_model,
                        choices=[
                            # Modèles français
@@ -162,7 +165,8 @@ Exemples d'utilisation:
         temperature=args.temperature,
         num_return_sequences=args.num,
         top_k=args.top_k,
-        top_p=args.top_p
+        top_p=args.top_p,
+        repetition_penalty=args.repetition_penalty
     )
 
     # Afficher les résultats
